@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What are you and your fridge gonna cook up tonight?</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f7f6f3; color: #1a1917; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem 1rem; }
+  .quiz-wrap { max-width: 600px; width: 100%; background: #ffffff; border-radius: 16px; border: 1px solid #e5e3db; padding: 2rem; }
+  .quiz-title { font-family: Georgia, serif; font-size: 24px; font-weight: 400; color: #1a1917; margin: 0 0 4px; line-height: 1.3; }
+  .quiz-sub { font-size: 14px; color: #6b6860; margin: 0 0 2rem; }
+  .progress-bar-wrap { background: #f1efe9; border-radius: 99px; height: 4px; margin-bottom: 2rem; }
+  .progress-bar-fill { height: 4px; border-radius: 99px; background: #444441; transition: width 0.3s ease; }
+  .q-label { font-size: 12px; color: #9c9a94; margin: 0 0 8px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .q-text { font-size: 20px; font-weight: 500; color: #1a1917; margin: 0 0 1.5rem; line-height: 1.4; }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option-btn { background: #ffffff; border: 1px solid #e5e3db; border-radius: 12px; padding: 14px 16px; font-size: 14px; color: #1a1917; text-align: left; cursor: pointer; transition: all 0.15s; line-height: 1.5; font-family: inherit; }
+  .option-btn:hover { background: #f7f6f3; border-color: #b4b2a9; }
+  .option-btn.selected { background: #EAF3DE; border: 1.5px solid #3B6D11; color: #27500A; }
+  .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; }
+  .nav-btn { background: none; border: 1px solid #e5e3db; border-radius: 8px; padding: 8px 20px; font-size: 14px; color: #6b6860; cursor: pointer; transition: all 0.15s; font-family: inherit; }
+  .nav-btn:hover { background: #f7f6f3; }
+  .nav-btn.primary { background: #1a1917; color: #ffffff; border-color: #1a1917; }
+  .nav-btn.primary:hover { opacity: 0.85; }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+  .q-counter { font-size: 13px; color: #9c9a94; }
+  .result-wrap { animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .result-mood { font-size: 12px; color: #9c9a94; letter-spacing: 0.8px; text-transform: uppercase; margin: 0 0 6px; }
+  .result-title { font-family: Georgia, serif; font-size: 28px; font-weight: 400; color: #1a1917; margin: 0 0 8px; }
+  .result-desc { font-size: 15px; color: #6b6860; margin: 0 0 1.5rem; line-height: 1.6; }
+  .result-card { background: #f7f6f3; border-radius: 16px; border: 1px solid #e5e3db; overflow: hidden; margin-bottom: 1.5rem; }
+  .result-img-placeholder { width: 100%; height: 220px; background: #f1efe9; border-bottom: 1px solid #e5e3db; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #9c9a94; }
+  .result-img { width: 100%; height: 220px; object-fit: cover; display: block; }
+  .result-body { padding: 1.25rem; }
+  .result-recipe-label { font-size: 11px; color: #9c9a94; letter-spacing: 0.8px; text-transform: uppercase; margin: 0 0 4px; }
+  .result-recipe-name { font-size: 20px; font-weight: 500; color: #1a1917; margin: 0 0 12px; }
+  .result-note { font-size: 14px; color: #6b6860; line-height: 1.7; margin: 0 0 1.25rem; font-style: italic; }
+  .result-link { display: inline-block; background: #1a1917; color: #ffffff; border-radius: 8px; padding: 10px 20px; font-size: 14px; text-decoration: none; transition: opacity 0.15s; font-family: inherit; }
+  .result-link:hover { opacity: 0.85; }
+  .retake-btn { background: none; border: 1px solid #e5e3db; border-radius: 8px; padding: 10px 20px; font-size: 14px; color: #6b6860; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+  .retake-btn:hover { background: #f7f6f3; }
+  .result-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 480px) { .quiz-wrap { padding: 1.25rem; } .quiz-title { font-size: 20px; } .q-text { font-size: 17px; } }
+</style>
+</head>
+<body>
+<div class="quiz-wrap">
+
+  <div id="quiz-screen">
+    <p class="quiz-title">What are you and your fridge gonna cook up tonight?</p>
+    <p class="quiz-sub">('cause you gotta eat, friend)</p>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="prog" style="width:12%"></div></div>
+    <p class="q-label" id="q-label">Question 1 of 8</p>
+    <p class="q-text" id="q-text"></p>
+    <div class="options" id="options"></div>
+    <div class="nav">
+      <button class="nav-btn" id="back-btn" onclick="goBack()" disabled>Back</button>
+      <span class="q-counter" id="q-counter"></span>
+      <button class="nav-btn primary" id="next-btn" onclick="goNext()" disabled>Next</button>
+    </div>
+  </div>
+
+  <div id="result-screen" style="display:none" class="result-wrap">
+    <p class="result-mood">Your mood tonight</p>
+    <h1 class="result-title" id="res-title"></h1>
+    <p class="result-desc" id="res-desc"></p>
+    <div class="result-card">
+      <div class="result-img-placeholder" id="res-img">[ your photo goes here ]</div>
+      <div class="result-body">
+        <p class="result-recipe-label">Tonight's recipe</p>
+        <p class="result-recipe-name" id="res-recipe"></p>
+        <p class="result-note" id="res-note"></p>
+        <div class="result-actions">
+          <a href="#" class="result-link" id="res-link">Get the recipe</a>
+          <button class="retake-btn" onclick="retake()">Retake the quiz</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+const MOODS = [
+  {
+    id: 0,
+    name: "Running on fumes",
+    desc: "You gave everything today and there's nothing left. Sitting down is an achievement. Cooking should not be.",
+    recipe: "Egg salad open sandwich",
+    note: "Really, it can be called dump-every-delicious-condiment-from-your-fridge egg salad sandwich. I usually just measure with my heart, add spicy, sweet, crunchy, sour (lots of sour) components from my fridge, swap the mayo for greek yogurt, and call it a night. Get some really good quality bread to feed your soul tonight. Carbs nourish too, especially the fermented kind.",
+    link: "#placeholder-egg-salad",
+    img: ""
+  },
+  {
+    id: 1,
+    name: "Today deserves a toast",
+    desc: "Something good happened, big or small, and you're marking it tonight. You deserve a proper meal.",
+    recipe: "Spicy salmon, roasted brussels sprouts, garlic sauce",
+    note: "My grad school roommate and I would make this for ourselves once a week. On a budget, this felt like a fancy, nourishing meal. I would char my salmon and brussels sprouts a little extra because I'm a char(ming) person. If you have an oven, bake, and then don't forget to broil. ALWAYS BROIL. And who am I kidding, you can swap the salmon for literally any protein. Chicken thighs, shrimp, a paneer or tofu steak, even cauliflower really.",
+    link: "#placeholder-salmon",
+    img: ""
+  },
+  {
+    id: 2,
+    name: "Brain is a spiral",
+    desc: "Too much, too fast. Your brain needs somewhere to put all that energy. The kitchen is a good place to start.",
+    recipe: "Saloni's dal",
+    note: "During a very difficult time in my life, a friend gave me shelter, warmth, and this dal recipe. She made me dal for breakfast and I was left speechless. It's a simple moong dal with some spices, but I've often caught myself thinking that this dal is like putting your entire breakfast into a blender, smoothie-ing it up, and taking it to work. For me, it'll always be Saloni's dal.",
+    link: "#placeholder-dal",
+    img: ""
+  },
+  {
+    id: 3,
+    name: "Let's make it a thing!",
+    desc: "People are coming over or you're cooking for someone you like. Make it fun, for them and for you.",
+    recipe: "Sticky tofu stir-fry with jasmine rice",
+    note: "My philosophy of hosting has always been a little different. I believe people feel most comfortable when they feel part of the vision, not served by it. Every time I have friends over, they are usually part of the prep work or keep me company when I'm cooking. This is a fun recipe, it's simple, and once in a while, let the entire group eat vegetarian food, no?",
+    link: "#placeholder-tofu",
+    img: ""
+  },
+  {
+    id: 4,
+    name: "Your mind is somewhere far away",
+    desc: "You're a little homesick, missing something you can't name. Cook something that tastes like where you're from.",
+    recipe: "Rava fish / shrimp fry",
+    note: "Nothing makes me homesick like doomscrolling on instagram and watching videos of crab curry and rava surmai fry from the 39273848 restaurants in Mumbai. I hate upma, so really the only thing I can make with the kilogram of rava I bought is this fry. It's a konkani/malvani gem. Pair it with literally anything!",
+    link: "#placeholder-rava",
+    img: ""
+  },
+  {
+    id: 5,
+    name: "A nothing day (in the best kinda way)",
+    desc: "Quiet, unhurried, no occasion. Just a slow evening that deserves a good meal made with intention.",
+    recipe: "Minestrone soup",
+    note: "When I have one of those days where the most productive thing I've done is stare at my ceiling, the only thing that can make me feel good is to put a tiny bit of effort into my meal. I'm that weird person in the group that LOVES to take chopping duty. Slicing vegetables with a sharp knife is my version of mandala painting, and this soup requires the perfect amount of chopping. It's warm, comforting, almost fools you into believing it's pasta, but better!",
+    link: "#placeholder-minestrone",
+    img: ""
+  },
+  {
+    id: 6,
+    name: "Feeling ambitious in the kitchen",
+    desc: "Bored of your usual rotation and ready to commit to something real. Tonight is a lab.",
+    recipe: "Orange olive oil cake",
+    note: "I made this recently, and tbh, we should all really use more olive oil in our cake recipes. The almond extract was a personal revelation for me too, it's delicious! I may lose brownie points here, but I hate chocolate. It's the over-celebrated, mindless uncle of vanilla with a one-tone personality. I prefer fruit desserts or custard. This cake tastes better if kept for a day, so maybe make it a day before?",
+    link: "#placeholder-cake",
+    img: ""
+  }
+];
+
+const QUESTIONS = [
+  { text: "How did today feel?", weight: 2, options: ["I gave everything I had and I'm empty", "Something good happened and I want to mark it", "It was a lot and my brain won't stop", "I'm having people over and I'm excited", "I was somewhere else in my head all day", "It was quiet, unremarkable, and honestly fine", "I woke up wanting to do something different"] },
+  { text: "What does your body need right now?", weight: 1.5, options: ["To sit down and not make decisions", "Something that feels like a celebration", "Warmth and something to do with my hands", "To feed and impress people I like", "Something that tastes like home", "A slow, unhurried meal with no occasion", "A little challenge and something new"] },
+  { text: "Your kitchen tonight is...", weight: 1, options: ["A place I'm entering under duress", "The setting for a little solo celebration", "Somewhere to decompress and get out of my head", "A stage, people are watching", "A place where I'll make something that reminds me of somewhere", "Calm, quiet, just me and a good playlist", "A lab, I'm trying something I've never made"] },
+  { text: "Pick the one that sounds most like you right now", weight: 1.5, options: ["I just want to eat and horizontal", "I deserve something nice tonight", "I need to do something with my hands", "I want to make someone happy with food", "I want to make something my grandmother would recognize", "I want to take my time and just be", "I want to learn something new tonight"] },
+  { text: "How much time and effort are you willing to give?", weight: 1, options: ["15 minutes max, please", "As long as it takes, tonight is special", "Enough time to actually decompress", "However long it takes to impress", "Long enough to do it properly, like it should be made", "Unhurried, time is the whole point tonight", "As long as the recipe demands, I'm committed"] },
+  { text: "What's your relationship with your fridge right now?", weight: 1, options: ["We're on speaking terms but barely", "I went grocery shopping for this moment", "I need it to ground me tonight", "It's stocked, people are coming", "I have what I need, I just need to remember how it goes", "Whatever's there, I'll figure it out slowly", "I picked up something I've never cooked with"] },
+  { text: "The playlist tonight is...", weight: 1, options: ["Something familiar and low effort", "Something celebratory, a little fancy", "Something loud enough to drown out my thoughts", "Whatever my guests want, it's their night too", "Something from home, familiar language, familiar feeling", "Something slow, something I actually listen to", "Something new I've been meaning to get into"] },
+  { text: "If tonight's meal were a text you'd send a friend after, it would say...", weight: 2, options: ["ate, survived, going to bed", "okay I actually outdid myself tonight", "cooking helped, I think I'm okay", "everyone loved it, I'm obsessed with hosting", "made a dish from home and cried a little, no notes", "had a really nice quiet evening, made something good", "tried something completely new and it actually worked??"] }
+];
+
+let current = 0;
+let answers = new Array(QUESTIONS.length).fill(null);
+
+function render() {
+  const q = QUESTIONS[current];
+  document.getElementById('q-label').textContent = 'Question ' + (current+1) + ' of ' + QUESTIONS.length;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-counter').textContent = (current+1) + ' / ' + QUESTIONS.length;
+  document.getElementById('prog').style.width = Math.round(((current+1)/QUESTIONS.length)*100) + '%';
+  document.getElementById('back-btn').disabled = current === 0;
+  document.getElementById('next-btn').disabled = answers[current] === null;
+  document.getElementById('next-btn').textContent = current === QUESTIONS.length-1 ? 'See my result' : 'Next';
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn' + (answers[current] === i ? ' selected' : '');
+    btn.textContent = opt;
+    btn.onclick = () => selectAnswer(i);
+    opts.appendChild(btn);
+  });
+}
+
+function selectAnswer(i) {
+  answers[current] = i;
+  document.querySelectorAll('.option-btn').forEach((b, idx) => {
+    b.classList.toggle('selected', idx === i);
+  });
+  document.getElementById('next-btn').disabled = false;
+}
+
+function goNext() {
+  if (answers[current] === null) return;
+  if (current < QUESTIONS.length - 1) { current++; render(); }
+  else showResult();
+}
+
+function goBack() {
+  if (current > 0) { current--; render(); }
+}
+
+function showResult() {
+  const scores = new Array(7).fill(0);
+  QUESTIONS.forEach((q, qi) => {
+    if (answers[qi] !== null) scores[answers[qi]] += q.weight;
+  });
+  const winner = scores.indexOf(Math.max(...scores));
+  const mood = MOODS[winner];
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'block';
+  document.getElementById('res-title').textContent = mood.name;
+  document.getElementById('res-desc').textContent = mood.desc;
+  document.getElementById('res-recipe').textContent = mood.recipe;
+  document.getElementById('res-note').textContent = mood.note;
+  document.getElementById('res-link').href = mood.link;
+  const imgEl = document.getElementById('res-img');
+  if (mood.img) {
+    imgEl.outerHTML = '<img src="' + mood.img + '" class="result-img" alt="' + mood.recipe + '" id="res-img">';
+  }
+}
+
+function retake() {
+  current = 0;
+  answers = new Array(QUESTIONS.length).fill(null);
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  const imgEl = document.getElementById('res-img');
+  if (imgEl && imgEl.tagName === 'IMG') {
+    imgEl.outerHTML = '<div class="result-img-placeholder" id="res-img">[ your photo goes here ]</div>';
+  }
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
